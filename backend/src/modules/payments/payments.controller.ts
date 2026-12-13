@@ -19,7 +19,7 @@ export async function createOrderHandler(
 ): Promise<void> {
   try {
     const { eventId, tickets } = createOrderSchema.parse(req.body);
-    const order = await createRazorpayDemoOrder(eventId, tickets);
+    const order = await createRazorpayDemoOrder(req.user!.userId, eventId, tickets);
     res.status(201).json({ order });
   } catch (err) {
     next(err);

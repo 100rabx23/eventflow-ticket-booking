@@ -1,9 +1,22 @@
 import crypto from 'crypto';
 import { prisma } from '../../config/prisma';
 import { env } from '../../config/env';
-import { AppError, BadRequestError, NotFoundError } from '../../utils/errors';
+import {
+  AppError,
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+} from '../../utils/errors';
+import { generateTicketCode } from '../../utils/ticketCrypto';
 
-export async function createRazorpayDemoOrder(eventId: string, tickets: number) {
+const ORDER_TTL_MS = 15 * 60 * 1000;
+
+export async function createRazorpayDemoOrder(
+  userId: string,
+  eventId: string,
+  tickets: number
+) {
   try {
     const event = await prisma.event.findUnique({ where: { id: eventId } });
     if (!event) {
@@ -24,6 +37,19 @@ export async function createRazorpayDemoOrder(eventId: string, tickets: number) 
     const amountInr = Math.round(ticketPrice * tickets * 100) / 100;
     const amountPaise = Math.round(amountInr * 100);
     const orderId = `order_rzp_${crypto.randomBytes(6).toString('hex')}`;
+
+    await prisma.paymentOrder.create({
+      data: {
+        orderId,
+        userId,
+        eventId,
+        tickets,
+        amountInr,
+        amountPaise,
+        status: 'CREATED',
+        expiresAt: new Date(Date.now() + ORDER_TTL_MS),
+      },
+    });
 
     return {
       orderId,
@@ -92,6 +118,41 @@ export async function verifyAndCreateBooking(params: {
     }
 
     return await prisma.$transaction(async (tx) => {
+      const orderRecord = await tx.paymentOrder.findUnique({
+        where: { orderId: params.razorpay_order_id },
+      });
+
+      if (!orderRecord) {
+        throw new NotFoundError('Payment order not found');
+      }
+      if (orderRecord.userId !== params.userId) {
+        throw new ForbiddenError('Payment order does not belong to the authenticated user');
+      }
+      if (
+        orderRecord.eventId !== params.eventId ||
+        orderRecord.tickets !== params.tickets
+      ) {
+        throw new BadRequestError('Payment order details do not match booking request');
+      }
+      if (orderRecord.expiresAt <= new Date()) {
+        throw new BadRequestError('Payment order has expired. Please initiate a new checkout.');
+      }
+
+      // Atomic idempotency guard: only transition CREATED -> PAID once
+      const orderClaim = await tx.paymentOrder.updateMany({
+        where: {
+          orderId: params.razorpay_order_id,
+          status: 'CREATED',
+        },
+        data: {
+          status: 'PAID',
+        },
+      });
+
+      if (orderClaim.count === 0) {
+        throw new ConflictError('This payment order has already been processed');
+      }
+
       const now = new Date();
       const updated = await tx.event.updateMany({
         where: {
@@ -122,15 +183,19 @@ export async function verifyAndCreateBooking(params: {
       });
       const ticketPriceAtBooking = Math.round(event.ticketPrice * 100) / 100;
       const totalPrice = Math.round(ticketPriceAtBooking * params.tickets * 100) / 100;
+      const bookingId = crypto.randomUUID();
+      const ticketCode = generateTicketCode(bookingId, params.eventId);
 
       return tx.booking.create({
         data: {
+          id: bookingId,
           userId: params.userId,
           eventId: params.eventId,
           tickets: params.tickets,
           ticketPriceAtBooking,
           totalPrice,
           currency: 'INR',
+          ticketCode,
           paymentOrderId: params.razorpay_order_id,
           paymentId: params.razorpay_payment_id,
           paymentMethod: params.paymentMethod,

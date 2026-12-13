@@ -1,12 +1,14 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env';
+import { prisma } from '../config/prisma';
 import { ForbiddenError, UnauthorizedError } from '../utils/errors';
 
 export interface AuthUser {
   userId: string;
   email: string;
   role: 'USER' | 'ADMIN';
+  tokenVersion?: number;
 }
 
 declare global {
@@ -17,11 +19,11 @@ declare global {
   }
 }
 
-export function authenticate(
+export async function authenticate(
   req: Request,
   _res: Response,
   next: NextFunction
-): void {
+): Promise<void> {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     next(new UnauthorizedError('Authentication token is required'));
@@ -36,10 +38,21 @@ export function authenticate(
 
   try {
     const decoded = jwt.verify(token, env.JWT_SECRET) as AuthUser;
+    const dbUser = await prisma.user.findUnique({
+      where: { id: decoded.userId },
+      select: { id: true, email: true, role: true, tokenVersion: true },
+    });
+
+    if (!dbUser || dbUser.tokenVersion !== (decoded.tokenVersion ?? 0)) {
+      next(new UnauthorizedError('Session has been revoked or expired'));
+      return;
+    }
+
     req.user = {
-      userId: decoded.userId,
-      email: decoded.email,
-      role: decoded.role,
+      userId: dbUser.id,
+      email: dbUser.email,
+      role: dbUser.role,
+      tokenVersion: dbUser.tokenVersion,
     };
     next();
   } catch {

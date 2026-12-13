@@ -35,6 +35,7 @@ export interface BookingItem {
   ticketPriceAtBooking: number;
   totalPrice: number;
   currency?: string;
+  ticketCode?: string | null;
   paymentOrderId?: string | null;
   paymentId?: string | null;
   paymentMethod?: string | null;

@@ -27,6 +27,7 @@ interface SafeUser {
   phone: string | null;
   authProvider: string;
   role: 'USER' | 'ADMIN';
+  tokenVersion: number;
   createdAt: Date;
 }
 
@@ -37,6 +38,7 @@ function toSafeUser(user: {
   phone: string | null;
   authProvider: string;
   role: 'USER' | 'ADMIN';
+  tokenVersion: number;
   createdAt: Date;
 }): SafeUser {
   return {
@@ -46,6 +48,7 @@ function toSafeUser(user: {
     phone: user.phone,
     authProvider: user.authProvider,
     role: user.role,
+    tokenVersion: user.tokenVersion,
     createdAt: user.createdAt,
   };
 }
@@ -56,6 +59,7 @@ function signToken(user: SafeUser): string {
       userId: user.id,
       email: user.email,
       role: user.role,
+      tokenVersion: user.tokenVersion,
     },
     env.JWT_SECRET,
     { expiresIn: env.JWT_EXPIRES_IN as jwt.SignOptions['expiresIn'] }
@@ -232,4 +236,11 @@ export async function googleSignIn(input: GoogleAuthInput) {
     if (err instanceof AppError) throw err;
     throw new AppError('Google sign-in failed', 500);
   }
+}
+
+export async function logoutUser(userId: string): Promise<void> {
+  await prisma.user.update({
+    where: { id: userId },
+    data: { tokenVersion: { increment: 1 } },
+  });
 }

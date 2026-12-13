@@ -9,6 +9,7 @@ import {
 import {
   googleSignIn,
   loginUser,
+  logoutUser,
   registerUser,
   sendMobileOtp,
   verifyMobileOtp,
@@ -79,6 +80,19 @@ export async function googleSignInHandler(
     const input = googleAuthSchema.parse(req.body);
     const result = await googleSignIn(input);
     res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function logoutHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    await logoutUser(req.user!.userId);
+    res.status(200).json({ message: 'Logged out and session token revoked' });
   } catch (err) {
     next(err);
   }

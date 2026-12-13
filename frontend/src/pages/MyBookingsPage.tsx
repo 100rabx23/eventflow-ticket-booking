@@ -5,6 +5,7 @@ import { bookingsApi } from '../services/api';
 import type { BookingItem } from '../types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { BookingListSkeleton } from '../components/Skeletons';
+import { TicketQrPass } from '../components/TicketQrPass';
 import { formatINR } from '../utils/currency';
 
 export function MyBookingsPage() {
@@ -160,6 +161,16 @@ export function MyBookingsPage() {
                     <p className="text-[11px] text-slate-400">
                       Razorpay Ref: <code className="font-mono">{booking.paymentId}</code>
                     </p>
+                  )}
+
+                  {booking.status === 'CONFIRMED' && booking.ticketCode && (
+                    <div className="pt-2">
+                      <TicketQrPass
+                        ticketCode={booking.ticketCode}
+                        eventName={booking.event.name}
+                        tickets={booking.tickets}
+                      />
+                    </div>
                   )}
                 </div>
 

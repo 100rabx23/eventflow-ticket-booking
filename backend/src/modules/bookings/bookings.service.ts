@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import {
@@ -5,6 +6,10 @@ import {
   ForbiddenError,
   NotFoundError,
 } from '../../utils/errors';
+import {
+  generateTicketCode,
+  verifyTicketCodeSignature,
+} from '../../utils/ticketCrypto';
 
 const MAX_TX_RETRIES = 5;
 
@@ -64,14 +69,18 @@ export async function bookTickets(userId: string, eventId: string, tickets: numb
       const event = await tx.event.findUniqueOrThrow({ where: { id: eventId } });
       const ticketPriceAtBooking = Math.round(event.ticketPrice * 100) / 100;
       const totalPrice = Math.round(ticketPriceAtBooking * tickets * 100) / 100;
+      const bookingId = crypto.randomUUID();
+      const ticketCode = generateTicketCode(bookingId, eventId);
 
       return tx.booking.create({
         data: {
+          id: bookingId,
           userId,
           eventId,
           tickets,
           ticketPriceAtBooking,
           totalPrice,
+          ticketCode,
           status: 'CONFIRMED',
         },
         include: {
@@ -155,4 +164,51 @@ export async function cancelBooking(userId: string, bookingId: string) {
       });
     })
   );
+}
+
+export async function verifyTicketPass(ticketCode: string) {
+  const booking = await prisma.booking.findUnique({
+    where: { ticketCode: ticketCode.trim() },
+    include: {
+      event: true,
+      user: {
+        select: { id: true, name: true, email: true },
+      },
+    },
+  });
+
+  if (!booking || !booking.ticketCode) {
+    throw new NotFoundError('Invalid or unknown ticket QR code');
+  }
+
+  const signatureValid = verifyTicketCodeSignature(
+    booking.ticketCode,
+    booking.id,
+    booking.eventId
+  );
+  if (!signatureValid) {
+    throw new BadRequestError('Ticket QR signature verification failed');
+  }
+
+  if (booking.status !== 'CONFIRMED') {
+    throw new BadRequestError('This ticket has been cancelled and is no longer valid');
+  }
+
+  return {
+    valid: true,
+    booking: {
+      id: booking.id,
+      ticketCode: booking.ticketCode,
+      tickets: booking.tickets,
+      status: booking.status,
+      holder: booking.user,
+      event: {
+        id: booking.event.id,
+        name: booking.event.name,
+        venue: booking.event.venue,
+        city: booking.event.city,
+        dateTime: booking.event.dateTime,
+      },
+    },
+  };
 }

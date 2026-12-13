@@ -90,6 +90,10 @@ export const authApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  logout: () =>
+    request<{ message: string }>('/auth/logout', {
+      method: 'POST',
+    }),
 };
 
 export interface EventSearchParams {
@@ -174,4 +178,52 @@ export const bookingsApi = {
     request<{ booking: BookingItem }>(`/bookings/${id}/cancel`, {
       method: 'POST',
     }),
+  verifyTicket: (ticketCode: string) =>
+    request<{
+      valid: boolean;
+      booking: {
+        id: string;
+        ticketCode: string;
+        tickets: number;
+        status: string;
+        holder: { id: string; name: string; email: string };
+        event: {
+          id: string;
+          name: string;
+          venue: string;
+          city: string;
+          dateTime: string;
+        };
+      };
+    }>('/bookings/verify-ticket', {
+      method: 'POST',
+      body: JSON.stringify({ ticketCode }),
+    }),
+};
+
+export interface AdminOverviewResponse {
+  stats: {
+    totalUsers: number;
+    totalEvents: number;
+    totalTicketsSold: number;
+    totalRevenueInr: number;
+    cancelledBookings: number;
+  };
+  recentBookings: (BookingItem & {
+    user: { id: string; name: string; email: string };
+  })[];
+  auditLogs: {
+    id: string;
+    actorId: string;
+    actorEmail: string;
+    action: string;
+    targetType: string;
+    targetId: string | null;
+    details: string | null;
+    createdAt: string;
+  }[];
+}
+
+export const adminApi = {
+  overview: () => request<AdminOverviewResponse>('/admin/overview'),
 };

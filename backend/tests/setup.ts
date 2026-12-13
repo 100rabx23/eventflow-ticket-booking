@@ -18,6 +18,8 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  await prisma.auditLog.deleteMany();
+  await prisma.paymentOrder.deleteMany();
   await prisma.booking.deleteMany();
   await prisma.event.deleteMany();
   await prisma.otpVerification.deleteMany();

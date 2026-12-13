@@ -25,6 +25,7 @@ model User {
   passwordHash String?
   authProvider String    @default("LOCAL")
   role         Role      @default(USER)
+  tokenVersion Int       @default(0)
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   bookings     Booking[]
@@ -70,8 +71,9 @@ model Booking {
   ticketPriceAtBooking Float
   totalPrice           Float
   currency             String        @default("INR")
-  paymentOrderId       String?
-  paymentId            String?
+  ticketCode           String?       @unique
+  paymentOrderId       String?       @unique
+  paymentId            String?       @unique
   paymentMethod        String?
   paymentStatus        String        @default("PAID")
   status               BookingStatus @default(CONFIRMED)
@@ -83,4 +85,33 @@ model Booking {
 
   @@index([userId])
   @@index([eventId])
+}
+
+model PaymentOrder {
+  id          String   @id @default(uuid())
+  orderId     String   @unique
+  userId      String
+  eventId     String
+  tickets     Int
+  amountInr   Float
+  amountPaise Int
+  status      String   @default("CREATED")
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([eventId])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  actorId    String
+  actorEmail String
+  action     String
+  targetType String
+  targetId   String?
+  details    String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
 }

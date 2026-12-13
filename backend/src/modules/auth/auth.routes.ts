@@ -1,7 +1,10 @@
 import { Router } from 'express';
+import { authenticate } from '../../middleware/auth';
+import { createRateLimiter } from '../../middleware/security';
 import {
   googleSignInHandler,
   loginHandler,
+  logoutHandler,
   registerHandler,
   sendOtpHandler,
   verifyOtpHandler,
@@ -9,8 +12,14 @@ import {
 
 export const authRouter = Router();
 
-authRouter.post('/register', registerHandler);
-authRouter.post('/login', loginHandler);
-authRouter.post('/otp/send', sendOtpHandler);
-authRouter.post('/otp/verify', verifyOtpHandler);
-authRouter.post('/google', googleSignInHandler);
+const authRateLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  maxRequests: 20,
+});
+
+authRouter.post('/register', authRateLimiter, registerHandler);
+authRouter.post('/login', authRateLimiter, loginHandler);
+authRouter.post('/otp/send', authRateLimiter, sendOtpHandler);
+authRouter.post('/otp/verify', authRateLimiter, verifyOtpHandler);
+authRouter.post('/google', authRateLimiter, googleSignInHandler);
+authRouter.post('/logout', authenticate, logoutHandler);

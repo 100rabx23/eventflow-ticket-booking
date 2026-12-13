@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { ApiError, paymentsApi } from '../services/api';
+import { TicketQrPass } from './TicketQrPass';
 import type {
   BookingItem,
   EventItem,
@@ -503,6 +504,16 @@ export function BookingModal({ event, onClose, onBooked }: BookingModalProps) {
                 </code>
               </div>
             </div>
+
+            {confirmedBooking.ticketCode && (
+              <div className="mt-4">
+                <TicketQrPass
+                  ticketCode={confirmedBooking.ticketCode}
+                  eventName={event.name}
+                  tickets={confirmedBooking.tickets}
+                />
+              </div>
+            )}
 
             <button
               type="button"
