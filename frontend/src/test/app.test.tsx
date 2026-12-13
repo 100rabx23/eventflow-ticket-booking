@@ -190,7 +190,7 @@ describe('EventFlow BookMyShow & Razorpay Frontend Tests', () => {
       });
       expect(screen.getAllByText('Arijit Singh Live').length).toBeGreaterThan(0);
 
-      await user.click(screen.getByRole('button', { name: /^conference$/i }));
+      await user.click(screen.getByRole('button', { name: /^conferences$/i }));
       await waitFor(() => {
         expect(searchSpy).toHaveBeenCalledWith(
           expect.objectContaining({ category: 'conference' })

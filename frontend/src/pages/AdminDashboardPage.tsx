@@ -195,7 +195,7 @@ export function AdminDashboardPage() {
       : 0;
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8 sm:px-6 lg:flex-row lg:px-8">
+    <div className="mx-auto flex max-w-[1440px] flex-col gap-8 px-4 py-8 sm:px-6 lg:flex-row lg:px-8">
       {/* Minimal Sidebar */}
       <aside className="w-full shrink-0 lg:w-56">
         <div className="rounded-2xl border border-slate-200/80 bg-white p-3 shadow-xs">
