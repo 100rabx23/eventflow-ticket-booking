@@ -22,7 +22,10 @@ export async function createEvent(input: CreateEventInput) {
       name: input.name,
       description: input.description || null,
       venue: input.venue,
+      city: input.city || 'Mumbai',
       category: input.category,
+      language: input.language || 'English',
+      rating: input.rating ?? 4.7,
       dateTime: new Date(input.dateTime),
       ticketPrice: Math.round(input.ticketPrice * 100) / 100,
       availableSeats: input.availableSeats,
@@ -59,10 +62,15 @@ export async function searchEvents(query: SearchEventQuery) {
       OR: [
         { name: { contains: query.q } },
         { venue: { contains: query.q } },
+        { city: { contains: query.q } },
         { category: { contains: query.q } },
         { eventCode: { contains: query.q } },
       ],
     });
+  }
+
+  if (query.city && query.city.toLowerCase() !== 'all') {
+    andConditions.push({ city: { contains: query.city } });
   }
 
   if (query.name) {
@@ -123,6 +131,9 @@ export async function updateEvent(id: string, input: UpdateEventInput) {
       ...(input.name !== undefined && { name: input.name }),
       ...(input.description !== undefined && { description: input.description || null }),
       ...(input.venue !== undefined && { venue: input.venue }),
+      ...(input.city !== undefined && { city: input.city }),
+      ...(input.language !== undefined && { language: input.language }),
+      ...(input.rating !== undefined && { rating: input.rating }),
       ...(input.category !== undefined && { category: input.category }),
       ...(input.dateTime !== undefined && { dateTime: new Date(input.dateTime) }),
       ...(input.ticketPrice !== undefined && {

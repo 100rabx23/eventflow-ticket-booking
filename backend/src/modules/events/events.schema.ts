@@ -17,6 +17,9 @@ export const createEventSchema = z.object({
     .trim()
     .min(2, 'Venue must be at least 2 characters')
     .max(200, 'Venue must not exceed 200 characters'),
+  city: z.string().trim().min(2).max(80).optional(),
+  language: z.string().trim().min(2).max(60).optional(),
+  rating: z.number().min(0).max(5).optional(),
   category: z
     .string({ required_error: 'Category is required' })
     .trim()
@@ -44,6 +47,7 @@ export const searchEventQuerySchema = z.object({
   q: z.string().trim().optional(),
   name: z.string().trim().optional(),
   venue: z.string().trim().optional(),
+  city: z.string().trim().optional(),
   category: z.string().trim().toLowerCase().optional(),
   startDate: z
     .string()

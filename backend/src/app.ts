@@ -4,6 +4,7 @@ import { env } from './config/env';
 import { authRouter } from './modules/auth/auth.routes';
 import { eventsRouter } from './modules/events/events.routes';
 import { bookingsRouter } from './modules/bookings/bookings.routes';
+import { paymentsRouter } from './modules/payments/payments.routes';
 import { errorHandler } from './middleware/errorHandler';
 
 export const app = express();
@@ -23,5 +24,6 @@ app.get('/api/health', (_req, res) => {
 app.use('/api/auth', authRouter);
 app.use('/api/events', eventsRouter);
 app.use('/api/bookings', bookingsRouter);
+app.use('/api/payments', paymentsRouter);
 
 app.use(errorHandler);

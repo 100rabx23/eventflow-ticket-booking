@@ -134,6 +134,7 @@ export async function cancelBooking(userId: string, bookingId: string) {
         },
         data: {
           status: 'CANCELLED',
+          ...(booking.paymentId ? { paymentStatus: 'REFUNDED' } : {}),
         },
       });
 

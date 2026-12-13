@@ -34,7 +34,10 @@ model Event {
   name           String
   description    String?
   venue          String
+  city           String    @default("Mumbai")
   category       String
+  language       String    @default("English")
+  rating         Float     @default(4.7)
   dateTime       DateTime
   ticketPrice    Float
   availableSeats Int
@@ -45,6 +48,7 @@ model Event {
 
   @@index([dateTime])
   @@index([category])
+  @@index([city])
 }
 
 model Booking {
@@ -54,6 +58,11 @@ model Booking {
   tickets              Int
   ticketPriceAtBooking Float
   totalPrice           Float
+  currency             String        @default("INR")
+  paymentOrderId       String?
+  paymentId            String?
+  paymentMethod        String?
+  paymentStatus        String        @default("PAID")
   status               BookingStatus @default(CONFIRMED)
   bookedAt             DateTime      @default(now())
   updatedAt            DateTime      @updatedAt

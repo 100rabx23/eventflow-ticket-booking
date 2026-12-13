@@ -39,96 +39,160 @@ async function main() {
 
   const sampleEvents = [
     {
-      eventCode: 'CONC-2026-01',
-      name: 'Midnight Philharmonic Symphony',
+      eventCode: 'MUM-CONC-01',
+      name: 'Arijit Singh — One Night Only',
       description:
-        'An intimate evening of neoclassical and contemporary orchestral works performed under warm acoustic lighting.',
-      venue: 'Grand Symphony Hall, New York',
+        'Experience an unforgettable evening of soul-stirring Bollywood classics and acoustic unplugged sessions under the Mumbai skyline.',
+      venue: 'Jio World Garden, BKC',
+      city: 'Mumbai',
       category: 'concert',
-      dateTime: days(7),
-      ticketPrice: 95,
-      availableSeats: 140,
+      language: 'Hindi',
+      rating: 4.9,
+      dateTime: days(5),
+      ticketPrice: 2499,
+      availableSeats: 180,
       imageUrl:
         'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1200&q=80',
     },
     {
-      eventCode: 'CONF-2026-02',
-      name: 'Design Systems & Engineering Summit',
+      eventCode: 'BLR-COMD-02',
+      name: 'Zakir Khan: Tathastu Tour',
       description:
-        'A full-day gathering for product engineers and design leaders exploring architecture, accessibility, and craft.',
-      venue: 'Moscone West Pavilion, San Francisco',
-      category: 'conference',
-      dateTime: days(14),
-      ticketPrice: 249,
-      availableSeats: 320,
+        'India’s favourite storyteller returns to Bengaluru with brand-new observational comedy, poetry, and classic Sakht Launda wit.',
+      venue: 'Good Shepherd Auditorium, Residency Rd',
+      city: 'Bengaluru',
+      category: 'comedy',
+      language: 'Hindi',
+      rating: 4.9,
+      dateTime: days(8),
+      ticketPrice: 999,
+      availableSeats: 95,
       imageUrl:
-        'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1200&q=80',
+        'https://images.unsplash.com/photo-1585699324551-f6c309eedeca?auto=format&fit=crop&w=1200&q=80',
     },
     {
-      eventCode: 'THTR-2026-03',
-      name: 'The Glass Horizon — Live Stage',
+      eventCode: 'DEL-SPRT-03',
+      name: 'T20 Premier Clash: Delhi vs Mumbai',
       description:
-        'A critically acclaimed minimalist drama examining memory, architecture, and human connection.',
-      venue: 'Lyric Theatre, London',
+        'High-voltage floodlit T20 cricket showdown with fan zones, live DJ sets, and electric stadium atmosphere.',
+      venue: 'Arun Jaitley Stadium',
+      city: 'Delhi NCR',
+      category: 'sports',
+      language: 'Hindi / English',
+      rating: 4.8,
+      dateTime: days(12),
+      ticketPrice: 1750,
+      availableSeats: 420,
+      imageUrl:
+        'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=80',
+    },
+    {
+      eventCode: 'MUM-THTR-04',
+      name: 'Mughal-e-Azam: The Grand Musical',
+      description:
+        'Broadway-style theatrical spectacle featuring live classical singing, Kathak choreography, and opulent period costumes.',
+      venue: 'NCPA Tata Theatre, Nariman Point',
+      city: 'Mumbai',
       category: 'theatre',
-      dateTime: days(21),
-      ticketPrice: 78,
-      availableSeats: 65,
+      language: 'Hindi / Urdu',
+      rating: 4.8,
+      dateTime: days(15),
+      ticketPrice: 1500,
+      availableSeats: 72,
       imageUrl:
         'https://images.unsplash.com/photo-1503095396549-807759245b35?auto=format&fit=crop&w=1200&q=80',
     },
     {
-      eventCode: 'SPRT-2026-04',
-      name: 'Continental Tennis Invitational',
+      eventCode: 'BLR-CONF-05',
+      name: 'India SaaS & AI Builders Summit',
       description:
-        'Championship quarterfinals featuring top-seeded singles players under the stadium lights.',
-      venue: 'Arthur Ashe Stadium, Queens',
-      category: 'sports',
-      dateTime: days(28),
-      ticketPrice: 135,
-      availableSeats: 480,
+        'Full-day engineering & product conference covering distributed systems, LLM production patterns, and fintech scale.',
+      venue: 'KTPO Convention Centre, Whitefield',
+      city: 'Bengaluru',
+      category: 'conference',
+      language: 'English',
+      rating: 4.7,
+      dateTime: days(20),
+      ticketPrice: 3499,
+      availableSeats: 260,
       imageUrl:
-        'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=1200&q=80',
+        'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1200&q=80',
     },
     {
-      eventCode: 'CONC-2026-05',
-      name: 'Nordic Ambient & Piano Session',
+      eventCode: 'HYD-CONC-06',
+      name: 'Prateek Kuhad — Silhouettes Tour',
       description:
-        'Solo felt-piano and analog synthesizer performance in a restored 19th-century conservatory.',
-      venue: 'Elbphilharmonie Studio, Hamburg',
+        'Intimate indie-folk and acoustic live concert with full band arrangement and ambient stage lighting.',
+      venue: 'Hitex Exhibition Centre',
+      city: 'Hyderabad',
       category: 'concert',
-      dateTime: days(35),
-      ticketPrice: 62,
-      availableSeats: 90,
+      language: 'English / Hindi',
+      rating: 4.8,
+      dateTime: days(24),
+      ticketPrice: 1299,
+      availableSeats: 150,
       imageUrl:
         'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=1200&q=80',
     },
     {
-      eventCode: 'CONF-2026-06',
-      name: 'AI & Distributed Systems Forum',
+      eventCode: 'PUN-COMD-07',
+      name: 'Abhishek Upmanyu — Toxic Live',
       description:
-        'Deep-dive technical keynotes on resilient backend architectures, testing, and modern developer tooling.',
-      venue: 'Austin Convention Center, Austin',
-      category: 'conference',
-      dateTime: days(42),
-      ticketPrice: 189,
-      availableSeats: 210,
+        'Sharp, fast-paced stand-up comedy special on modern relationships, corporate life, and everyday absurdities.',
+      venue: 'Balgandharva Rangmandir',
+      city: 'Pune',
+      category: 'comedy',
+      language: 'Hindi',
+      rating: 4.7,
+      dateTime: days(29),
+      ticketPrice: 799,
+      availableSeats: 110,
       imageUrl:
-        'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&w=1200&q=80',
+        'https://images.unsplash.com/photo-1527224857830-43a7acc85260?auto=format&fit=crop&w=1200&q=80',
+    },
+    {
+      eventCode: 'CHE-SPRT-08',
+      name: 'Chennai Super League Derby',
+      description:
+        'Prime-time football derby under the lights featuring top Indian and international strikers.',
+      venue: 'Jawaharlal Nehru Stadium',
+      city: 'Chennai',
+      category: 'sports',
+      language: 'Tamil / English',
+      rating: 4.6,
+      dateTime: days(34),
+      ticketPrice: 650,
+      availableSeats: 500,
+      imageUrl:
+        'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1200&q=80',
     },
   ];
+
+  // Clear old non-Indian sample events if re-seeding cleanly
+  await prisma.event.deleteMany({
+    where: {
+      eventCode: {
+        in: [
+          'CONC-2026-01',
+          'CONF-2026-02',
+          'THTR-2026-03',
+          'SPRT-2026-04',
+          'CONC-2026-05',
+          'CONF-2026-06',
+        ],
+      },
+    },
+  });
 
   for (const evt of sampleEvents) {
     await prisma.event.upsert({
       where: { eventCode: evt.eventCode },
-      update: {},
+      update: evt,
       create: evt,
     });
   }
 
-  console.log('Seeded admin, user, and 6 upcoming events.');
-  console.log(`Admin login: ${adminEmail} / ${adminPassword}`);
-  console.log(`User login:  ${userEmail} / ${userPassword}`);
+  console.log('Seeded admin, user, and 8 Indian-mode upcoming events.');
 }
 
 main()
