@@ -193,4 +193,52 @@ describe('Security Hardening, Idempotency, QR Verification & Admin Audit', () =>
     expect(adminRes.body.auditLogs.length).toBeGreaterThanOrEqual(1);
     expect(adminRes.body.auditLogs[0].action).toBe('CREATE_EVENT');
   });
+
+  it('blocks Google demo sign-in from taking over existing LOCAL or ADMIN accounts', async () => {
+    const takeoverAdmin = await request(app).post('/api/auth/google').send({
+      email: 'admin@example.com',
+      name: 'Attacker',
+    });
+    expect(takeoverAdmin.status).toBe(403);
+
+    const takeoverLocal = await request(app).post('/api/auth/google').send({
+      email: 'rohan@example.com',
+      name: 'Attacker',
+    });
+    expect(takeoverLocal.status).toBe(403);
+  });
+
+  it('prevents QR ticket reuse after first check-in scan', async () => {
+    const bookRes = await request(app)
+      .post(`/api/events/${eventId}/book`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ tickets: 1 });
+
+    const { ticketCode } = bookRes.body.booking;
+
+    const firstScan = await request(app)
+      .post('/api/bookings/verify-ticket')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ ticketCode });
+    expect(firstScan.status).toBe(200);
+
+    const secondScan = await request(app)
+      .post('/api/bookings/verify-ticket')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ ticketCode });
+    expect(secondScan.status).toBe(409);
+    expect(secondScan.body.message).toMatch(/already been used|checked in/i);
+  });
+
+  it('enforces 429 rate limiting on auth endpoints when threshold is exceeded', async () => {
+    let lastStatus = 200;
+    for (let i = 0; i < 22; i += 1) {
+      const res = await request(app)
+        .post('/api/auth/login')
+        .set('x-test-rate-limit', 'true')
+        .send({ email: 'nobody@example.com', password: 'wrong' });
+      lastStatus = res.status;
+    }
+    expect(lastStatus).toBe(429);
+  });
 });

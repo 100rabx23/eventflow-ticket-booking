@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import {
   BadRequestError,
+  ConflictError,
   ForbiddenError,
   NotFoundError,
 } from '../../utils/errors';
@@ -192,6 +193,22 @@ export async function verifyTicketPass(ticketCode: string) {
 
   if (booking.status !== 'CONFIRMED') {
     throw new BadRequestError('This ticket has been cancelled and is no longer valid');
+  }
+
+  // Atomic single-use check-in guard prevents QR screenshot reuse
+  const checkIn = await prisma.booking.updateMany({
+    where: {
+      id: booking.id,
+      status: 'CONFIRMED',
+      checkedInAt: null,
+    },
+    data: {
+      checkedInAt: new Date(),
+    },
+  });
+
+  if (checkIn.count === 0) {
+    throw new ConflictError('This ticket QR code has already been used for check-in');
   }
 
   return {

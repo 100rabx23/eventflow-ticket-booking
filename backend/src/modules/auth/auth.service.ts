@@ -148,7 +148,7 @@ export async function sendMobileOtp(rawPhone: string) {
     return {
       phone,
       expiresInSeconds: OTP_TTL_MS / 1000,
-      demoOtp: otpCode,
+      ...(process.env.NODE_ENV !== 'production' ? { demoOtp: otpCode } : {}),
       message: `OTP sent to ${phone}`,
     };
   } catch (err) {
@@ -213,11 +213,23 @@ export async function verifyMobileOtp(input: VerifyOtpInput) {
 
 export async function googleSignIn(input: GoogleAuthInput) {
   try {
+    if (process.env.NODE_ENV === 'production') {
+      throw new ForbiddenError(
+        'Demo Google Sign-In is disabled in production; configure verified Google OAuth ID tokens'
+      );
+    }
+
     let existing = await prisma.user.findUnique({
       where: { email: input.email },
     });
 
-    if (!existing) {
+    if (existing) {
+      if (existing.authProvider !== 'GOOGLE' || existing.role === 'ADMIN') {
+        throw new ForbiddenError(
+          'Cannot use demo Google Sign-In for existing password-protected or admin accounts'
+        );
+      }
+    } else {
       existing = await prisma.user.create({
         data: {
           name: input.name,

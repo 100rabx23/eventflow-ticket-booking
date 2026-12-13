@@ -77,6 +77,7 @@ model Booking {
   paymentMethod        String?
   paymentStatus        String        @default("PAID")
   status               BookingStatus @default(CONFIRMED)
+  checkedInAt          DateTime?
   bookedAt             DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
 

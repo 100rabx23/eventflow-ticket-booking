@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import { env } from '../../config/env';
 import {
@@ -11,6 +12,30 @@ import {
 import { generateTicketCode } from '../../utils/ticketCrypto';
 
 const ORDER_TTL_MS = 15 * 60 * 1000;
+const MAX_TX_RETRIES = 5;
+
+function isRetryableSqliteError(err: unknown): boolean {
+  if (err instanceof Prisma.PrismaClientKnownRequestError) {
+    return err.code === 'P2034';
+  }
+  const msg = err instanceof Error ? err.message : String(err);
+  return msg.includes('SQLITE_BUSY') || msg.includes('database is locked');
+}
+
+async function withTxRetry<T>(fn: () => Promise<T>): Promise<T> {
+  let attempt = 0;
+  while (true) {
+    try {
+      return await fn();
+    } catch (err) {
+      attempt += 1;
+      if (attempt >= MAX_TX_RETRIES || !isRetryableSqliteError(err)) {
+        throw err;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 15 * attempt));
+    }
+  }
+}
 
 export async function createRazorpayDemoOrder(
   userId: string,
@@ -117,7 +142,8 @@ export async function verifyAndCreateBooking(params: {
       );
     }
 
-    return await prisma.$transaction(async (tx) => {
+    return await withTxRetry(() =>
+      prisma.$transaction(async (tx) => {
       const orderRecord = await tx.paymentOrder.findUnique({
         where: { orderId: params.razorpay_order_id },
       });
@@ -206,7 +232,7 @@ export async function verifyAndCreateBooking(params: {
           event: true,
         },
       });
-    });
+    }));
   } catch (err) {
     if (err instanceof AppError) throw err;
     throw new AppError('Payment verification failed due to an unexpected error', 500);

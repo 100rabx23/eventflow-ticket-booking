@@ -30,6 +30,11 @@ export function createRateLimiter(options: {
 
     const key = `${req.ip || 'unknown'}:${req.path}`;
     const now = Date.now();
+    if (requestBuckets.size > 1000) {
+      for (const [k, v] of requestBuckets.entries()) {
+        if (v.resetAt <= now) requestBuckets.delete(k);
+      }
+    }
     const bucket = requestBuckets.get(key);
 
     if (!bucket || bucket.resetAt <= now) {
