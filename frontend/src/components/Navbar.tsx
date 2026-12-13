@@ -60,10 +60,12 @@ export function Navbar({ selectedCity = 'All Cities', onCityChange }: NavbarProp
               <Calendar className="h-4 w-4" />
               Events
             </NavLink>
-            <NavLink to="/bookings" className={navLinkClass}>
-              <Ticket className="h-4 w-4" />
-              My Bookings
-            </NavLink>
+            {!isAdmin && (
+              <NavLink to="/bookings" className={navLinkClass}>
+                <Ticket className="h-4 w-4" />
+                My Bookings
+              </NavLink>
+            )}
             {isAdmin && (
               <NavLink to="/admin" className={navLinkClass}>
                 <ShieldCheck className="h-4 w-4" />
@@ -149,14 +151,16 @@ export function Navbar({ selectedCity = 'All Cities', onCityChange }: NavbarProp
               <Calendar className="h-4 w-4" />
               Events
             </NavLink>
-            <NavLink
-              to="/bookings"
-              className={navLinkClass}
-              onClick={() => setMobileOpen(false)}
-            >
-              <Ticket className="h-4 w-4" />
-              My Bookings
-            </NavLink>
+            {!isAdmin && (
+              <NavLink
+                to="/bookings"
+                className={navLinkClass}
+                onClick={() => setMobileOpen(false)}
+              >
+                <Ticket className="h-4 w-4" />
+                My Bookings
+              </NavLink>
+            )}
             {isAdmin && (
               <NavLink
                 to="/admin"
