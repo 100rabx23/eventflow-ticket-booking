@@ -1,14 +1,19 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Calendar, CheckCircle2, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { Calendar, CheckCircle2, Search, SlidersHorizontal, Sparkles, Star, X } from 'lucide-react';
 import { eventsApi } from '../services/api';
-import type { EventItem } from '../types';
+import type { BookingItem, EventItem } from '../types';
 import { EventCard } from '../components/EventCard';
 import { BookingModal } from '../components/BookingModal';
 import { EventGridSkeleton } from '../components/Skeletons';
+import { formatINR } from '../utils/currency';
 
-const CATEGORIES = ['all', 'concert', 'conference', 'theatre', 'sports'];
+const CATEGORIES = ['all', 'concert', 'comedy', 'sports', 'theatre', 'conference'];
 
-export function EventsPage() {
+interface EventsPageProps {
+  selectedCity?: string;
+}
+
+export function EventsPage({ selectedCity = 'All Cities' }: EventsPageProps) {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -31,6 +36,7 @@ export function EventsPage() {
       const hasFilters =
         Boolean(searchQuery.trim()) ||
         category !== 'all' ||
+        (selectedCity && selectedCity !== 'All Cities') ||
         Boolean(minPrice) ||
         Boolean(maxPrice) ||
         Boolean(startDate) ||
@@ -39,6 +45,7 @@ export function EventsPage() {
       const res = hasFilters
         ? await eventsApi.search({
             q: searchQuery.trim() || undefined,
+            city: selectedCity !== 'All Cities' ? selectedCity : undefined,
             category: category !== 'all' ? category : undefined,
             minPrice: minPrice || undefined,
             maxPrice: maxPrice || undefined,
@@ -53,7 +60,7 @@ export function EventsPage() {
     } finally {
       setLoading(false);
     }
-  }, [searchQuery, category, minPrice, maxPrice, startDate, endDate]);
+  }, [searchQuery, category, selectedCity, minPrice, maxPrice, startDate, endDate]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -62,12 +69,12 @@ export function EventsPage() {
     return () => clearTimeout(timer);
   }, [fetchEvents]);
 
-  const handleBookConfirm = async (eventId: string, tickets: number) => {
-    await eventsApi.book(eventId, tickets);
-    setSelectedEvent(null);
-    setSuccessMsg(`Successfully booked ${tickets} ticket${tickets > 1 ? 's' : ''}!`);
+  const handleBooked = async (booking: BookingItem) => {
+    setSuccessMsg(
+      `Booked ${booking.tickets} ticket${booking.tickets > 1 ? 's' : ''} via Razorpay (${booking.paymentMethod || 'UPI'})!`
+    );
     await fetchEvents();
-    setTimeout(() => setSuccessMsg(null), 5000);
+    setTimeout(() => setSuccessMsg(null), 6000);
   };
 
   const clearFilters = () => {
@@ -80,28 +87,36 @@ export function EventsPage() {
   };
 
   const featuredEvent =
-    !searchQuery && category === 'all' && !minPrice && !maxPrice && !startDate && !endDate
+    !searchQuery &&
+    category === 'all' &&
+    selectedCity === 'All Cities' &&
+    !minPrice &&
+    !maxPrice &&
+    !startDate &&
+    !endDate
       ? events[0]
       : null;
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-      {/* Hero & Search */}
-      <section className="mb-10 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs sm:p-10">
+    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+      {/* BookMyShow-style Hero & Search Bar */}
+      <section className="mb-8 rounded-3xl bg-[#1F2533] p-6 text-white shadow-md sm:p-8">
         <div className="max-w-2xl">
-          <p className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700">
+          <p className="inline-flex items-center gap-1.5 rounded-full bg-[#F84464]/20 px-3 py-1 text-xs font-semibold text-[#F84464]">
             <Sparkles className="h-3.5 w-3.5" />
-            Curated Live Experiences
+            Live across India · Instant Razorpay Checkout
           </p>
-          <h1 className="mt-4 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
-            Discover and book unforgettable events.
+          <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-4xl">
+            {selectedCity === 'All Cities'
+              ? 'Discover Concerts, Comedy & Live Sports'
+              : `Trending Live Events in ${selectedCity}`}
           </h1>
-          <p className="mt-3 text-base leading-relaxed text-slate-500">
-            Browse upcoming concerts, conferences, theatre performances, and sporting events with instant seat confirmation.
+          <p className="mt-2 text-sm leading-relaxed text-slate-300">
+            Book verified tickets in INR (₹) with UPI, Cards, Netbanking & Wallets.
           </p>
         </div>
 
-        <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
@@ -109,8 +124,8 @@ export function EventsPage() {
               aria-label="Search events"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by event name, venue, or code..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              placeholder="Search for concerts, stand-up comedy, stadiums, or cities..."
+              className="w-full rounded-xl border border-white/15 bg-[#2B3148] py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-slate-400 focus:border-[#F84464] focus:outline-none"
             />
           </div>
           <button
@@ -118,8 +133,8 @@ export function EventsPage() {
             onClick={() => setShowFilters((prev) => !prev)}
             className={`inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium transition-colors ${
               showFilters
-                ? 'border-indigo-200 bg-indigo-50 text-indigo-700'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                ? 'border-[#F84464] bg-[#F84464]/15 text-[#F84464]'
+                : 'border-white/15 bg-[#2B3148] text-slate-200 hover:bg-white/10'
             }`}
           >
             <SlidersHorizontal className="h-4 w-4" />
@@ -128,29 +143,29 @@ export function EventsPage() {
         </div>
 
         {/* Category Pills */}
-        <div className="mt-5 flex flex-wrap items-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           {CATEGORIES.map((cat) => (
             <button
               key={cat}
               type="button"
               onClick={() => setCategory(cat)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-medium capitalize transition-colors ${
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold capitalize transition-colors ${
                 category === cat
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
+                  ? 'bg-[#F84464] text-white'
+                  : 'bg-[#2B3148] text-slate-300 hover:bg-white/15 hover:text-white'
               }`}
             >
-              {cat === 'all' ? 'All Categories' : cat}
+              {cat === 'all' ? 'All Events' : cat}
             </button>
           ))}
         </div>
 
         {/* Extended Filters */}
         {showFilters && (
-          <div className="mt-5 grid gap-4 border-t border-slate-100 pt-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-5 grid gap-4 border-t border-white/10 pt-5 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <label className="block text-xs font-medium text-slate-600">
-                Min Price ($)
+              <label className="block text-xs font-medium text-slate-300">
+                Min Price (₹)
               </label>
               <input
                 type="number"
@@ -158,35 +173,35 @@ export function EventsPage() {
                 value={minPrice}
                 onChange={(e) => setMinPrice(e.target.value)}
                 placeholder="0"
-                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-white/15 bg-[#2B3148] px-3 py-2 text-sm text-white focus:border-[#F84464] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600">
-                Max Price ($)
+              <label className="block text-xs font-medium text-slate-300">
+                Max Price (₹)
               </label>
               <input
                 type="number"
                 min={0}
                 value={maxPrice}
                 onChange={(e) => setMaxPrice(e.target.value)}
-                placeholder="500"
-                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                placeholder="5000"
+                className="mt-1 w-full rounded-lg border border-white/15 bg-[#2B3148] px-3 py-2 text-sm text-white focus:border-[#F84464] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600">
+              <label className="block text-xs font-medium text-slate-300">
                 From Date
               </label>
               <input
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-white/15 bg-[#2B3148] px-3 py-2 text-sm text-white focus:border-[#F84464] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600">
+              <label className="block text-xs font-medium text-slate-300">
                 To Date
               </label>
               <div className="mt-1 flex items-center gap-2">
@@ -194,13 +209,13 @@ export function EventsPage() {
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-lg border border-white/15 bg-[#2B3148] px-3 py-2 text-sm text-white focus:border-[#F84464] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={clearFilters}
                   title="Reset filters"
-                  className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50"
+                  className="rounded-lg border border-white/15 p-2 text-slate-300 hover:bg-white/10"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -232,11 +247,11 @@ export function EventsPage() {
       {/* Featured Spotlight */}
       {featuredEvent && !loading && (
         <section className="mb-10">
-          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-500">
-            Featured Next
+          <h2 className="mb-4 text-xs font-bold uppercase tracking-wider text-slate-500">
+            Premier Spotlight
           </h2>
-          <div className="grid overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xs md:grid-cols-2">
-            <div className="aspect-[16/10] bg-slate-100 md:aspect-auto">
+          <div className="grid overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xs md:grid-cols-2">
+            <div className="relative aspect-[16/10] bg-slate-900 md:aspect-auto">
               <img
                 src={
                   featuredEvent.imageUrl ||
@@ -245,18 +260,22 @@ export function EventsPage() {
                 alt={featuredEvent.name}
                 className="h-full w-full object-cover"
               />
+              <span className="absolute left-4 top-4 inline-flex items-center gap-1 rounded-full bg-black/75 px-3 py-1 text-xs font-semibold text-white">
+                <Star className="h-3.5 w-3.5 fill-[#F84464] text-[#F84464]" />
+                {(featuredEvent.rating ?? 4.9).toFixed(1)} · {featuredEvent.city || 'Mumbai'}
+              </span>
             </div>
             <div className="flex flex-col justify-between p-6 sm:p-8">
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium capitalize text-indigo-700">
-                    {featuredEvent.category}
+                  <span className="rounded-full bg-[#F84464]/10 px-3 py-1 text-xs font-semibold capitalize text-[#F84464]">
+                    {featuredEvent.category} · {featuredEvent.language || 'Hindi'}
                   </span>
-                  <span className="text-lg font-semibold text-slate-900">
-                    ${featuredEvent.ticketPrice.toFixed(2)}
+                  <span className="text-xl font-bold text-slate-900">
+                    {formatINR(featuredEvent.ticketPrice)}
                   </span>
                 </div>
-                <h3 className="mt-4 text-2xl font-semibold tracking-tight text-slate-900">
+                <h3 className="mt-4 text-2xl font-bold tracking-tight text-slate-900">
                   {featuredEvent.name}
                 </h3>
                 {featuredEvent.description && (
@@ -265,10 +284,10 @@ export function EventsPage() {
                   </p>
                 )}
                 <p className="mt-4 text-xs font-medium text-slate-600">
-                  {featuredEvent.venue} ·{' '}
-                  {new Date(featuredEvent.dateTime).toLocaleDateString('en-US', {
-                    month: 'short',
+                  {featuredEvent.venue}, {featuredEvent.city || 'Mumbai'} ·{' '}
+                  {new Date(featuredEvent.dateTime).toLocaleDateString('en-IN', {
                     day: 'numeric',
+                    month: 'short',
                     year: 'numeric',
                   })}{' '}
                   · {featuredEvent.availableSeats} seats left
@@ -279,9 +298,9 @@ export function EventsPage() {
                   type="button"
                   disabled={featuredEvent.availableSeats <= 0}
                   onClick={() => setSelectedEvent(featuredEvent)}
-                  className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-500"
+                  className="rounded-xl bg-[#F84464] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#E03454] disabled:bg-slate-200 disabled:text-slate-500"
                 >
-                  {featuredEvent.availableSeats <= 0 ? 'Sold Out' : 'Book Featured Event'}
+                  {featuredEvent.availableSeats <= 0 ? 'Sold Out' : 'Book Featured Show'}
                 </button>
               </div>
             </div>
@@ -292,12 +311,12 @@ export function EventsPage() {
       {/* Upcoming Events Grid */}
       <section>
         <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-lg font-semibold tracking-tight text-slate-900">
-            Upcoming Events
+          <h2 className="text-lg font-bold tracking-tight text-slate-900">
+            Recommended Events
           </h2>
           {!loading && (
             <span className="text-sm text-slate-500">
-              {events.length} {events.length === 1 ? 'event' : 'events'}
+              {events.length} {events.length === 1 ? 'show' : 'shows'}
             </span>
           )}
         </div>
@@ -307,11 +326,11 @@ export function EventsPage() {
         ) : events.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-200 bg-white py-16 text-center">
             <Calendar className="h-10 w-10 text-slate-300" />
-            <h3 className="mt-4 text-base font-medium text-slate-900">
-              No matching events found
+            <h3 className="mt-4 text-base font-semibold text-slate-900">
+              No matching shows found
             </h3>
             <p className="mt-1 text-sm text-slate-500">
-              Try adjusting your search keywords or clearing active filters.
+              Try changing your city, search keywords, or active filters.
             </p>
             <button
               type="button"
@@ -338,7 +357,7 @@ export function EventsPage() {
         <BookingModal
           event={selectedEvent}
           onClose={() => setSelectedEvent(null)}
-          onConfirm={handleBookConfirm}
+          onBooked={handleBooked}
         />
       )}
     </main>

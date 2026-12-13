@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Ticket } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export function RegisterPage() {
@@ -46,14 +46,16 @@ export function RegisterPage() {
     <div className="flex min-h-screen flex-col justify-center bg-[#FAFAFA] px-4 py-12 sm:px-6 lg:px-8">
       <div className="mx-auto w-full max-w-md">
         <div className="mb-8 flex flex-col items-center text-center">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
-            <Ticket className="h-5 w-5" />
-          </div>
-          <h1 className="mt-4 text-2xl font-semibold tracking-tight text-slate-900">
-            Create your account
+          <img
+            src="/logo.jpg"
+            alt="EventFlow logo"
+            className="h-14 w-14 rounded-2xl object-cover shadow-md ring-1 ring-slate-200"
+          />
+          <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900">
+            Join Event<span className="text-[#F84464]">Flow</span>
           </h1>
           <p className="mt-1.5 text-sm text-slate-500">
-            Join EventFlow to book curated live experiences.
+            Create an account to book live shows across India.
           </p>
         </div>
 
@@ -142,7 +144,7 @@ export function RegisterPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-60"
+              className="w-full rounded-xl bg-[#F84464] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#E03454] focus:outline-none focus:ring-2 focus:ring-[#F84464] focus:ring-offset-2 disabled:opacity-60"
             >
               {loading ? 'Creating account...' : 'Create account'}
             </button>
@@ -152,7 +154,7 @@ export function RegisterPage() {
             Already have an account?{' '}
             <Link
               to="/login"
-              className="font-medium text-indigo-600 hover:text-indigo-700"
+              className="font-semibold text-[#F84464] hover:text-[#E03454]"
             >
               Sign in
             </Link>

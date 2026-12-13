@@ -13,12 +13,15 @@ import {
 import { eventsApi } from '../services/api';
 import type { EventItem } from '../types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { formatINR } from '../utils/currency';
 
 interface EventFormState {
   eventCode: string;
   name: string;
   description: string;
   venue: string;
+  city: string;
+  language: string;
   category: string;
   dateTime: string;
   ticketPrice: string;
@@ -31,9 +34,11 @@ const emptyForm: EventFormState = {
   name: '',
   description: '',
   venue: '',
+  city: 'Mumbai',
+  language: 'Hindi / English',
   category: 'concert',
   dateTime: '',
-  ticketPrice: '50',
+  ticketPrice: '999',
   availableSeats: '100',
   imageUrl: '',
 };
@@ -100,6 +105,8 @@ export function AdminDashboardPage() {
       name: evt.name,
       description: evt.description || '',
       venue: evt.venue,
+      city: evt.city || 'Mumbai',
+      language: evt.language || 'English',
       category: evt.category,
       dateTime: toLocalDatetimeInput(evt.dateTime),
       ticketPrice: String(evt.ticketPrice),
@@ -121,6 +128,8 @@ export function AdminDashboardPage() {
         name: form.name.trim(),
         description: form.description.trim() || undefined,
         venue: form.venue.trim(),
+        city: form.city.trim() || 'Mumbai',
+        language: form.language.trim() || 'English',
         category: form.category.trim().toLowerCase(),
         dateTime: new Date(form.dateTime).toISOString(),
         ticketPrice: Number(form.ticketPrice),
@@ -281,10 +290,10 @@ export function AdminDashboardPage() {
           <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
             <div className="flex items-center justify-between text-xs font-medium text-slate-500">
               <span>Avg. Ticket Price</span>
-              <span className="text-slate-400">USD</span>
+              <span className="text-slate-400">INR</span>
             </div>
             <p className="mt-2 text-2xl font-semibold text-slate-900">
-              ${avgPrice.toFixed(2)}
+              {formatINR(avgPrice)}
             </p>
           </div>
         </div>
@@ -329,7 +338,7 @@ export function AdminDashboardPage() {
                         <p className="text-slate-400">{evt.venue}</p>
                       </td>
                       <td className="px-5 py-4 font-medium text-slate-900">
-                        ${evt.ticketPrice.toFixed(2)}
+                        {formatINR(evt.ticketPrice)}
                       </td>
                       <td className="px-5 py-4">
                         <span
@@ -431,10 +440,40 @@ export function AdminDashboardPage() {
                     className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
                   >
                     <option value="concert">Concert</option>
-                    <option value="conference">Conference</option>
-                    <option value="theatre">Theatre</option>
+                    <option value="comedy">Comedy</option>
                     <option value="sports">Sports</option>
+                    <option value="theatre">Theatre</option>
+                    <option value="conference">Conference</option>
                   </select>
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">
+                    City
+                  </label>
+                  <input
+                    required
+                    value={form.city}
+                    onChange={(e) => setForm({ ...form, city: e.target.value })}
+                    placeholder="Mumbai"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700">
+                    Language
+                  </label>
+                  <input
+                    required
+                    value={form.language}
+                    onChange={(e) =>
+                      setForm({ ...form, language: e.target.value })
+                    }
+                    placeholder="Hindi / English"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                  />
                 </div>
               </div>
 

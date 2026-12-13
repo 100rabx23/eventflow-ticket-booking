@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Navbar } from './components/Navbar';
@@ -7,14 +8,22 @@ import { EventsPage } from './pages/EventsPage';
 import { MyBookingsPage } from './pages/MyBookingsPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 
-function ProtectedLayout({ children }: { children: React.ReactNode }) {
+function ProtectedLayout({
+  children,
+  selectedCity,
+  onCityChange,
+}: {
+  children: React.ReactNode;
+  selectedCity?: string;
+  onCityChange?: (city: string) => void;
+}) {
   const { isAuthenticated } = useAuth();
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
   return (
-    <div className="min-h-screen bg-[#FAFAFA]">
-      <Navbar />
+    <div className="min-h-screen bg-[#F5F5F7]">
+      <Navbar selectedCity={selectedCity} onCityChange={onCityChange} />
       {children}
     </div>
   );
@@ -25,7 +34,7 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   if (!isAdmin) return <Navigate to="/" replace />;
   return (
-    <div className="min-h-screen bg-[#FAFAFA]">
+    <div className="min-h-screen bg-[#F5F5F7]">
       <Navbar />
       {children}
     </div>
@@ -34,6 +43,7 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
 
 export function AppRoutes() {
   const { isAuthenticated } = useAuth();
+  const [selectedCity, setSelectedCity] = useState('All Cities');
 
   return (
     <Routes>
@@ -48,8 +58,11 @@ export function AppRoutes() {
       <Route
         path="/"
         element={
-          <ProtectedLayout>
-            <EventsPage />
+          <ProtectedLayout
+            selectedCity={selectedCity}
+            onCityChange={setSelectedCity}
+          >
+            <EventsPage selectedCity={selectedCity} />
           </ProtectedLayout>
         }
       />

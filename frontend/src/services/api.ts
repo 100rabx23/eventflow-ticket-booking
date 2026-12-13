@@ -1,12 +1,20 @@
-import type { AuthResponse, BookingItem, EventItem } from '../types';
+import type {
+  AuthResponse,
+  BookingItem,
+  EventItem,
+  PaymentMethod,
+  RazorpayOrder,
+} from '../types';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
 
 export class ApiError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  code?: string;
+  constructor(message: string, status: number, code?: string) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -25,14 +33,27 @@ async function request<T>(
     headers['Authorization'] = `Bearer ${authToken}`;
   }
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers,
+    });
+  } catch {
+    throw new ApiError(
+      'Network error: Unable to reach the EventFlow server. Please check your connection.',
+      0,
+      'NETWORK_ERROR'
+    );
+  }
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new ApiError(data.message || 'An unexpected error occurred', res.status);
+    throw new ApiError(
+      data.message || 'An unexpected error occurred',
+      res.status,
+      data.code
+    );
   }
 
   return data as T;
@@ -55,6 +76,7 @@ export interface EventSearchParams {
   q?: string;
   name?: string;
   venue?: string;
+  city?: string;
   category?: string;
   startDate?: string;
   endDate?: string;
@@ -71,7 +93,7 @@ export const eventsApi = {
   search: (params: EventSearchParams) => {
     const query = new URLSearchParams();
     Object.entries(params).forEach(([k, v]) => {
-      if (v !== undefined && v !== '' && v !== 'all') {
+      if (v !== undefined && v !== '' && v !== 'all' && v !== 'All Cities') {
         query.set(k, String(v));
       }
     });
@@ -100,6 +122,29 @@ export const eventsApi = {
     request<{ booking: BookingItem }>(`/events/${id}/book`, {
       method: 'POST',
       body: JSON.stringify({ tickets }),
+    }),
+};
+
+export const paymentsApi = {
+  createOrder: (eventId: string, tickets: number) =>
+    request<{ order: RazorpayOrder }>('/payments/create-order', {
+      method: 'POST',
+      body: JSON.stringify({ eventId, tickets }),
+    }),
+  demoCheckout: (payload: {
+    eventId: string;
+    tickets: number;
+    orderId: string;
+    paymentMethod: PaymentMethod;
+  }) =>
+    request<{ booking: BookingItem }>('/payments/demo-checkout', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  simulateFailure: (orderId: string, reason = 'UPI_DECLINED') =>
+    request<{ code: string; message: string }>('/payments/simulate-failure', {
+      method: 'POST',
+      body: JSON.stringify({ orderId, reason }),
     }),
 };
 

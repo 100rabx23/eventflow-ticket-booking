@@ -18,29 +18,35 @@ const pastIso = new Date(Date.now() - 2 * 86400000).toISOString();
 const sampleEvents: EventItem[] = [
   {
     id: 'evt-1',
-    eventCode: 'CONC-01',
-    name: 'Symphony Night',
-    description: 'Orchestral concert',
-    venue: 'Grand Hall',
+    eventCode: 'MUM-CONC-01',
+    name: 'Arijit Singh Live',
+    description: 'Bollywood concert',
+    venue: 'Jio World Garden',
+    city: 'Mumbai',
     category: 'concert',
+    language: 'Hindi',
+    rating: 4.9,
     dateTime: futureIso,
-    ticketPrice: 75,
+    ticketPrice: 1500,
     availableSeats: 20,
   },
   {
     id: 'evt-2',
-    eventCode: 'CONF-02',
-    name: 'Tech Summit',
+    eventCode: 'BLR-CONF-02',
+    name: 'India SaaS Summit',
     description: 'Engineering conference',
-    venue: 'Convention Center',
+    venue: 'KTPO Centre',
+    city: 'Bengaluru',
     category: 'conference',
+    language: 'English',
+    rating: 4.7,
     dateTime: futureIso,
-    ticketPrice: 150,
+    ticketPrice: 2500,
     availableSeats: 50,
   },
 ];
 
-describe('EventFlow Frontend Tests', () => {
+describe('EventFlow BookMyShow & Razorpay Frontend Tests', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.restoreAllMocks();
@@ -89,7 +95,7 @@ describe('EventFlow Frontend Tests', () => {
   });
 
   describe('Event Display & Search/Filter', () => {
-    it('disables Book Now button when event is sold out or already started', () => {
+    it('disables Book Tickets button when event is sold out or already started', () => {
       const onBook = vi.fn();
       render(
         <>
@@ -111,7 +117,7 @@ describe('EventFlow Frontend Tests', () => {
       expect(startedBtn).toBeDisabled();
     });
 
-    it('renders upcoming events and triggers search API on category filter', async () => {
+    it('renders upcoming events in INR and triggers search API on category filter', async () => {
       const user = userEvent.setup();
       const listSpy = vi
         .spyOn(apiModule.eventsApi, 'list')
@@ -129,7 +135,7 @@ describe('EventFlow Frontend Tests', () => {
       await waitFor(() => {
         expect(listSpy).toHaveBeenCalled();
       });
-      expect(screen.getAllByText('Symphony Night').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Arijit Singh Live').length).toBeGreaterThan(0);
 
       await user.click(screen.getByRole('button', { name: /^conference$/i }));
       await waitFor(() => {
@@ -140,29 +146,96 @@ describe('EventFlow Frontend Tests', () => {
     });
   });
 
-  describe('Booking Interaction', () => {
-    it('calculates total price dynamically and submits booking', async () => {
+  describe('Razorpay Demo Checkout & Exception Handling', () => {
+    it('creates Razorpay INR order, completes payment, and handles simulated gateway failure', async () => {
       const user = userEvent.setup();
-      const onConfirm = vi.fn().mockResolvedValue(undefined);
+      const onBooked = vi.fn();
       const onClose = vi.fn();
+
+      const createOrderSpy = vi
+        .spyOn(apiModule.paymentsApi, 'createOrder')
+        .mockResolvedValue({
+          order: {
+            orderId: 'order_rzp_demo_1',
+            keyId: 'rzp_test_eventflow_demo',
+            currency: 'INR',
+            tickets: 2,
+            amountInr: 3000,
+            amountPaise: 300000,
+            eventName: 'Arijit Singh Live',
+            venue: 'Jio World Garden',
+            city: 'Mumbai',
+            demoMode: true,
+          },
+        });
+
+      const simulateFailureSpy = vi
+        .spyOn(apiModule.paymentsApi, 'simulateFailure')
+        .mockRejectedValue(
+          new apiModule.ApiError(
+            'UPI collect request was declined.',
+            402,
+            'PAYMENT_FAILED'
+          )
+        );
+
+      const confirmedBooking: BookingItem = {
+        id: 'bkg-rzp-1',
+        userId: 'usr-1',
+        eventId: 'evt-1',
+        tickets: 2,
+        ticketPriceAtBooking: 1500,
+        totalPrice: 3000,
+        currency: 'INR',
+        paymentOrderId: 'order_rzp_demo_1',
+        paymentId: 'pay_rzp_demo_99',
+        paymentMethod: 'UPI',
+        paymentStatus: 'PAID',
+        status: 'CONFIRMED',
+        bookedAt: new Date().toISOString(),
+        event: sampleEvents[0],
+      };
+
+      const demoCheckoutSpy = vi
+        .spyOn(apiModule.paymentsApi, 'demoCheckout')
+        .mockResolvedValue({ booking: confirmedBooking });
 
       render(
         <BookingModal
           event={sampleEvents[0]}
           onClose={onClose}
-          onConfirm={onConfirm}
+          onBooked={onBooked}
         />
       );
 
-      expect(screen.getByText('$75.00')).toBeInTheDocument();
-
       await user.click(screen.getByRole('button', { name: /increase tickets/i }));
-      expect(screen.getByText('$150.00')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: /proceed to pay/i }));
 
-      await user.click(screen.getByRole('button', { name: /confirm booking/i }));
       await waitFor(() => {
-        expect(onConfirm).toHaveBeenCalledWith('evt-1', 2);
+        expect(createOrderSpy).toHaveBeenCalledWith('evt-1', 2);
       });
+
+      expect(screen.getByText(/order_rzp_demo_1/i)).toBeInTheDocument();
+
+      // Test exception handling on simulated payment failure
+      await user.click(screen.getByRole('button', { name: /simulate payment failure/i }));
+      await waitFor(() => {
+        expect(simulateFailureSpy).toHaveBeenCalled();
+      });
+      expect(screen.getByRole('alert')).toHaveTextContent(/PAYMENT_FAILED/i);
+
+      // Retry and succeed with UPI
+      await user.click(screen.getByRole('button', { name: /pay ₹3,000/i }));
+      await waitFor(() => {
+        expect(demoCheckoutSpy).toHaveBeenCalledWith({
+          eventId: 'evt-1',
+          tickets: 2,
+          orderId: 'order_rzp_demo_1',
+          paymentMethod: 'UPI',
+        });
+        expect(onBooked).toHaveBeenCalledWith(confirmedBooking);
+      });
+      expect(screen.getByText(/tickets confirmed!/i)).toBeInTheDocument();
     });
   });
 
@@ -174,8 +247,12 @@ describe('EventFlow Frontend Tests', () => {
         userId: 'usr-1',
         eventId: 'evt-1',
         tickets: 2,
-        ticketPriceAtBooking: 75,
-        totalPrice: 150,
+        ticketPriceAtBooking: 1500,
+        totalPrice: 3000,
+        currency: 'INR',
+        paymentId: 'pay_rzp_123',
+        paymentMethod: 'UPI',
+        paymentStatus: 'PAID',
         status: 'CONFIRMED',
         bookedAt: new Date().toISOString(),
         event: sampleEvents[0],
@@ -183,6 +260,7 @@ describe('EventFlow Frontend Tests', () => {
 
       const cancelledBooking: BookingItem = {
         ...confirmedBooking,
+        paymentStatus: 'REFUNDED',
         status: 'CANCELLED',
       };
 
@@ -202,7 +280,7 @@ describe('EventFlow Frontend Tests', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText('Symphony Night')).toBeInTheDocument();
+        expect(screen.getByText('Arijit Singh Live')).toBeInTheDocument();
       });
       expect(screen.getByText('CONFIRMED')).toBeInTheDocument();
 

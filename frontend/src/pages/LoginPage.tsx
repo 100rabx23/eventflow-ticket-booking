@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Ticket } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export function LoginPage() {
@@ -37,14 +37,16 @@ export function LoginPage() {
     <div className="flex min-h-screen flex-col justify-center bg-[#FAFAFA] px-4 py-12 sm:px-6 lg:px-8">
       <div className="mx-auto w-full max-w-md">
         <div className="mb-8 flex flex-col items-center text-center">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
-            <Ticket className="h-5 w-5" />
-          </div>
-          <h1 className="mt-4 text-2xl font-semibold tracking-tight text-slate-900">
-            Welcome back to EventFlow
+          <img
+            src="/logo.jpg"
+            alt="EventFlow logo"
+            className="h-14 w-14 rounded-2xl object-cover shadow-md ring-1 ring-slate-200"
+          />
+          <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900">
+            Welcome back to Event<span className="text-[#F84464]">Flow</span>
           </h1>
           <p className="mt-1.5 text-sm text-slate-500">
-            Sign in to discover upcoming events and manage your tickets.
+            Sign in to book live concerts, comedy, sports & theatre in INR (₹).
           </p>
         </div>
 
@@ -114,7 +116,7 @@ export function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-60"
+              className="w-full rounded-xl bg-[#F84464] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#E03454] focus:outline-none focus:ring-2 focus:ring-[#F84464] focus:ring-offset-2 disabled:opacity-60"
             >
               {loading ? 'Signing in...' : 'Sign in'}
             </button>
@@ -124,7 +126,7 @@ export function LoginPage() {
             New to EventFlow?{' '}
             <Link
               to="/register"
-              className="font-medium text-indigo-600 hover:text-indigo-700"
+              className="font-semibold text-[#F84464] hover:text-[#E03454]"
             >
               Create an account
             </Link>
