@@ -41,7 +41,7 @@ export function Navbar({ selectedCity = 'All Cities', onCityChange }: NavbarProp
         <div className="flex items-center gap-6">
           <Link to="/" className="flex items-center gap-2.5">
             <img
-              src="/logo.jpg"
+              src={`${import.meta.env.BASE_URL}logo.jpg`}
               alt="EventFlow logo"
               className="h-9 w-9 rounded-lg object-cover ring-1 ring-white/15"
             />

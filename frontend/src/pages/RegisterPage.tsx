@@ -47,7 +47,7 @@ export function RegisterPage() {
       <div className="mx-auto w-full max-w-md">
         <div className="mb-8 flex flex-col items-center text-center">
           <img
-            src="/logo.jpg"
+            src={`${import.meta.env.BASE_URL}logo.jpg`}
             alt="EventFlow logo"
             className="h-14 w-14 rounded-2xl object-cover shadow-md ring-1 ring-slate-200"
           />

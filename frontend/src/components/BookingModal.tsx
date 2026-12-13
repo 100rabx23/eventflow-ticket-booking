@@ -297,7 +297,7 @@ export function BookingModal({ event, onClose, onBooked }: BookingModalProps) {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <img
-                    src="/logo.jpg"
+                    src={`${import.meta.env.BASE_URL}logo.jpg`}
                     alt="EventFlow"
                     className="h-10 w-10 rounded-lg object-cover ring-1 ring-white/20"
                   />
