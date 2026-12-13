@@ -1,6 +1,18 @@
 import { Request, Response, NextFunction } from 'express';
-import { loginSchema, registerSchema } from './auth.schema';
-import { loginUser, registerUser } from './auth.service';
+import {
+  googleAuthSchema,
+  loginSchema,
+  registerSchema,
+  sendOtpSchema,
+  verifyOtpSchema,
+} from './auth.schema';
+import {
+  googleSignIn,
+  loginUser,
+  registerUser,
+  sendMobileOtp,
+  verifyMobileOtp,
+} from './auth.service';
 
 export async function registerHandler(
   req: Request,
@@ -24,6 +36,48 @@ export async function loginHandler(
   try {
     const input = loginSchema.parse(req.body);
     const result = await loginUser(input);
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function sendOtpHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const { phone } = sendOtpSchema.parse(req.body);
+    const result = await sendMobileOtp(phone);
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function verifyOtpHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const input = verifyOtpSchema.parse(req.body);
+    const result = await verifyMobileOtp(input);
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function googleSignInHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const input = googleAuthSchema.parse(req.body);
+    const result = await googleSignIn(input);
     res.status(200).json(result);
   } catch (err) {
     next(err);

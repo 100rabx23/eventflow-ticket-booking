@@ -9,6 +9,9 @@ interface AuthContextValue {
   isAdmin: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
+  sendOtp: (phone: string) => Promise<{ demoOtp: string; phone: string }>;
+  verifyOtp: (phone: string, otp: string, name?: string) => Promise<void>;
+  googleSignIn: (email: string, name: string) => Promise<void>;
   logout: () => void;
 }
 
@@ -55,6 +58,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [persistSession]
   );
 
+  const sendOtp = useCallback(async (phone: string) => {
+    const res = await authApi.sendOtp(phone);
+    return { demoOtp: res.demoOtp, phone: res.phone };
+  }, []);
+
+  const verifyOtp = useCallback(
+    async (phone: string, otp: string, name?: string) => {
+      const res = await authApi.verifyOtp({ phone, otp, name });
+      persistSession(res.user, res.token);
+    },
+    [persistSession]
+  );
+
+  const googleSignIn = useCallback(
+    async (email: string, name: string) => {
+      const res = await authApi.googleSignIn({ email, name });
+      persistSession(res.user, res.token);
+    },
+    [persistSession]
+  );
+
   const logout = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
@@ -71,6 +95,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isAdmin: user?.role === 'ADMIN',
         login,
         register,
+        sendOtp,
+        verifyOtp,
+        googleSignIn,
         logout,
       }}
     >

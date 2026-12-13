@@ -92,6 +92,57 @@ describe('EventFlow BookMyShow & Razorpay Frontend Tests', () => {
 
       expect(screen.getByRole('alert')).toHaveTextContent(/at least 6 characters/i);
     });
+
+    it('supports Mobile OTP (+91) send and verify flow on LoginPage', async () => {
+      const user = userEvent.setup();
+      const sendOtpSpy = vi
+        .spyOn(apiModule.authApi, 'sendOtp')
+        .mockResolvedValue({
+          phone: '+919876543210',
+          expiresInSeconds: 300,
+          demoOtp: '654321',
+          message: 'OTP sent',
+        });
+
+      const verifyOtpSpy = vi
+        .spyOn(apiModule.authApi, 'verifyOtp')
+        .mockResolvedValue({
+          user: {
+            id: 'usr-otp',
+            name: 'Priya Nair',
+            email: 'mobile_919876543210@eventflow.local',
+            role: 'USER',
+          },
+          token: 'jwt-otp-token',
+        });
+
+      render(
+        <MemoryRouter>
+          <AuthProvider>
+            <LoginPage />
+          </AuthProvider>
+        </MemoryRouter>
+      );
+
+      await user.click(screen.getByRole('button', { name: /mobile otp/i }));
+      await user.type(screen.getByLabelText(/indian mobile number/i), '9876543210');
+      await user.click(screen.getByRole('button', { name: /send 6-digit otp/i }));
+
+      await waitFor(() => {
+        expect(sendOtpSpy).toHaveBeenCalledWith('9876543210');
+      });
+
+      await user.type(screen.getByLabelText(/enter 6-digit otp/i), '654321');
+      await user.click(screen.getByRole('button', { name: /verify & continue/i }));
+
+      await waitFor(() => {
+        expect(verifyOtpSpy).toHaveBeenCalledWith({
+          phone: '9876543210',
+          otp: '654321',
+          name: undefined,
+        });
+      });
+    });
   });
 
   describe('Event Display & Search/Filter', () => {
@@ -128,7 +179,9 @@ describe('EventFlow BookMyShow & Razorpay Frontend Tests', () => {
 
       render(
         <MemoryRouter>
-          <EventsPage />
+          <AuthProvider>
+            <EventsPage />
+          </AuthProvider>
         </MemoryRouter>
       );
 

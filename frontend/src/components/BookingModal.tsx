@@ -145,7 +145,7 @@ export function BookingModal({ event, onClose, onBooked }: BookingModalProps) {
       aria-modal="true"
       aria-labelledby="booking-modal-title"
     >
-      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+      <div className="animate-modal-pop w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
         {/* Step 1: Ticket Quantity & Order Summary */}
         {step === 'summary' && (
           <div className="p-6">

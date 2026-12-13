@@ -150,4 +150,57 @@ describe('Authentication & Authorization API', () => {
       expect(res.status).toBe(403);
     });
   });
+
+  describe('Mobile OTP & Google Sign-In', () => {
+    it('sends and verifies an Indian mobile OTP to register/login a user', async () => {
+      const sendRes = await request(app)
+        .post('/api/auth/otp/send')
+        .send({ phone: '9876543210' });
+
+      expect(sendRes.status).toBe(200);
+      expect(sendRes.body.demoOtp).toMatch(/^\d{6}$/);
+
+      const verifyRes = await request(app)
+        .post('/api/auth/otp/verify')
+        .send({
+          phone: '9876543210',
+          otp: sendRes.body.demoOtp,
+          name: 'Priya Nair',
+        });
+
+      expect(verifyRes.status).toBe(200);
+      expect(verifyRes.body.token).toBeTypeOf('string');
+      expect(verifyRes.body.user).toMatchObject({
+        name: 'Priya Nair',
+        phone: '+919876543210',
+        role: 'USER',
+      });
+    });
+
+    it('rejects invalid mobile OTP with 401', async () => {
+      await request(app).post('/api/auth/otp/send').send({ phone: '9876543210' });
+
+      const verifyRes = await request(app)
+        .post('/api/auth/otp/verify')
+        .send({ phone: '9876543210', otp: '000000' });
+
+      expect(verifyRes.status).toBe(401);
+    });
+
+    it('authenticates a user via Google Sign-In', async () => {
+      const res = await request(app).post('/api/auth/google').send({
+        email: 'ananya.rao@gmail.com',
+        name: 'Ananya Rao',
+      });
+
+      expect(res.status).toBe(200);
+      expect(res.body.token).toBeTypeOf('string');
+      expect(res.body.user).toMatchObject({
+        email: 'ananya.rao@gmail.com',
+        name: 'Ananya Rao',
+        role: 'USER',
+      });
+      expect(res.body.user.passwordHash).toBeUndefined();
+    });
+  });
 });

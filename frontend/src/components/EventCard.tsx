@@ -5,12 +5,14 @@ import { formatINR } from '../utils/currency';
 interface EventCardProps {
   event: EventItem;
   onBook: (event: EventItem) => void;
+  isAdmin?: boolean;
+  onManage?: () => void;
 }
 
 const FALLBACK_IMAGE =
   'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1000&q=80';
 
-export function EventCard({ event, onBook }: EventCardProps) {
+export function EventCard({ event, onBook, isAdmin = false, onManage }: EventCardProps) {
   const isPast = new Date(event.dateTime).getTime() <= Date.now();
   const isSoldOut = event.availableSeats <= 0;
   const isDisabled = isPast || isSoldOut;
@@ -24,7 +26,7 @@ export function EventCard({ event, onBook }: EventCardProps) {
   }).format(new Date(event.dateTime));
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+    <article className="animate-fade-in-up group flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-900">
         <img
           src={event.imageUrl || FALLBACK_IMAGE}
@@ -101,14 +103,24 @@ export function EventCard({ event, onBook }: EventCardProps) {
           </div>
         </div>
 
-        <button
-          type="button"
-          disabled={isDisabled}
-          onClick={() => onBook(event)}
-          className="mt-4 w-full rounded-xl bg-[#F84464] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#E03454] focus:outline-none focus:ring-2 focus:ring-[#F84464] focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
-        >
-          {isPast ? 'Event Started' : isSoldOut ? 'Sold Out' : 'Book Tickets'}
-        </button>
+        {isAdmin ? (
+          <button
+            type="button"
+            onClick={onManage}
+            className="mt-4 w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-100"
+          >
+            Manage in Admin Console
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={isDisabled}
+            onClick={() => onBook(event)}
+            className="mt-4 w-full rounded-xl bg-[#F84464] px-4 py-2.5 text-sm font-semibold text-white transition-all hover:bg-[#E03454] active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-[#F84464] focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+          >
+            {isPast ? 'Event Started' : isSoldOut ? 'Sold Out' : 'Book Tickets'}
+          </button>
+        )}
       </div>
     </article>
   );

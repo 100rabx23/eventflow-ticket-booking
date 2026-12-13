@@ -1,6 +1,20 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Calendar, CheckCircle2, Search, SlidersHorizontal, Sparkles, Star, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Calendar,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
+  Star,
+  X,
+} from 'lucide-react';
 import { eventsApi } from '../services/api';
+import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import type { BookingItem, EventItem } from '../types';
 import { EventCard } from '../components/EventCard';
 import { BookingModal } from '../components/BookingModal';
@@ -14,10 +28,15 @@ interface EventsPageProps {
 }
 
 export function EventsPage({ selectedCity = 'All Cities' }: EventsPageProps) {
+  const { isAdmin } = useAuth();
+  const { showToast } = useToast();
+  const navigate = useNavigate();
+
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [spotlightIdx, setSpotlightIdx] = useState(0);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [category, setCategory] = useState('all');
@@ -70,9 +89,9 @@ export function EventsPage({ selectedCity = 'All Cities' }: EventsPageProps) {
   }, [fetchEvents]);
 
   const handleBooked = async (booking: BookingItem) => {
-    setSuccessMsg(
-      `Booked ${booking.tickets} ticket${booking.tickets > 1 ? 's' : ''} via Razorpay (${booking.paymentMethod || 'UPI'})!`
-    );
+    const msg = `Booked ${booking.tickets} ticket${booking.tickets > 1 ? 's' : ''} via Razorpay (${booking.paymentMethod || 'UPI'})!`;
+    setSuccessMsg(msg);
+    showToast(msg, 'success');
     await fetchEvents();
     setTimeout(() => setSuccessMsg(null), 6000);
   };
@@ -86,7 +105,7 @@ export function EventsPage({ selectedCity = 'All Cities' }: EventsPageProps) {
     setEndDate('');
   };
 
-  const featuredEvent =
+  const spotlightEvents =
     !searchQuery &&
     category === 'all' &&
     selectedCity === 'All Cities' &&
@@ -94,8 +113,18 @@ export function EventsPage({ selectedCity = 'All Cities' }: EventsPageProps) {
     !maxPrice &&
     !startDate &&
     !endDate
-      ? events[0]
-      : null;
+      ? events.slice(0, 3)
+      : [];
+
+  useEffect(() => {
+    if (spotlightEvents.length <= 1) return;
+    const interval = setInterval(() => {
+      setSpotlightIdx((prev) => (prev + 1) % spotlightEvents.length);
+    }, 5500);
+    return () => clearInterval(interval);
+  }, [spotlightEvents.length]);
+
+  const featuredEvent = spotlightEvents[spotlightIdx] || spotlightEvents[0] || null;
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
@@ -244,13 +273,72 @@ export function EventsPage({ selectedCity = 'All Cities' }: EventsPageProps) {
         </div>
       )}
 
-      {/* Featured Spotlight */}
+      {isAdmin && (
+        <div className="mb-6 flex flex-col justify-between gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/90 px-4 py-3 text-xs text-indigo-900 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-indigo-600" />
+            <span>
+              <strong>Admin Preview Mode:</strong> Admin accounts manage shows & seat inventory. Sign in as a customer to purchase tickets.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/admin')}
+            className="shrink-0 rounded-lg bg-indigo-600 px-3 py-1.5 font-semibold text-white hover:bg-indigo-700"
+          >
+            Open Admin Console
+          </button>
+        </div>
+      )}
+
+      {/* Featured Spotlight Carousel */}
       {featuredEvent && !loading && (
-        <section className="mb-10">
-          <h2 className="mb-4 text-xs font-bold uppercase tracking-wider text-slate-500">
-            Premier Spotlight
-          </h2>
-          <div className="grid overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xs md:grid-cols-2">
+        <section className="animate-fade-in-up mb-10">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Premier Spotlight
+            </h2>
+            {spotlightEvents.length > 1 && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-label="Previous featured event"
+                  onClick={() =>
+                    setSpotlightIdx(
+                      (prev) => (prev - 1 + spotlightEvents.length) % spotlightEvents.length
+                    )
+                  }
+                  className="rounded-full border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <div className="flex gap-1.5">
+                  {spotlightEvents.map((evt, idx) => (
+                    <button
+                      key={evt.id}
+                      type="button"
+                      aria-label={`Slide ${idx + 1}`}
+                      onClick={() => setSpotlightIdx(idx)}
+                      className={`h-1.5 rounded-full transition-all ${
+                        idx === spotlightIdx ? 'w-5 bg-[#F84464]' : 'w-1.5 bg-slate-300'
+                      }`}
+                    />
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  aria-label="Next featured event"
+                  onClick={() =>
+                    setSpotlightIdx((prev) => (prev + 1) % spotlightEvents.length)
+                  }
+                  className="rounded-full border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+          </div>
+          <div className="grid overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm md:grid-cols-2">
             <div className="relative aspect-[16/10] bg-slate-900 md:aspect-auto">
               <img
                 src={
@@ -294,14 +382,24 @@ export function EventsPage({ selectedCity = 'All Cities' }: EventsPageProps) {
                 </p>
               </div>
               <div className="mt-6">
-                <button
-                  type="button"
-                  disabled={featuredEvent.availableSeats <= 0}
-                  onClick={() => setSelectedEvent(featuredEvent)}
-                  className="rounded-xl bg-[#F84464] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#E03454] disabled:bg-slate-200 disabled:text-slate-500"
-                >
-                  {featuredEvent.availableSeats <= 0 ? 'Sold Out' : 'Book Featured Show'}
-                </button>
+                {isAdmin ? (
+                  <button
+                    type="button"
+                    onClick={() => navigate('/admin')}
+                    className="rounded-xl border border-slate-300 bg-slate-50 px-6 py-2.5 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-100"
+                  >
+                    Manage in Admin Console
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={featuredEvent.availableSeats <= 0}
+                    onClick={() => setSelectedEvent(featuredEvent)}
+                    className="rounded-xl bg-[#F84464] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#E03454] disabled:bg-slate-200 disabled:text-slate-500"
+                  >
+                    {featuredEvent.availableSeats <= 0 ? 'Sold Out' : 'Book Featured Show'}
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -346,6 +444,8 @@ export function EventsPage({ selectedCity = 'All Cities' }: EventsPageProps) {
               <EventCard
                 key={event.id}
                 event={event}
+                isAdmin={isAdmin}
+                onManage={() => navigate('/admin')}
                 onBook={(evt) => setSelectedEvent(evt)}
               />
             ))}

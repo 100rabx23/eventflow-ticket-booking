@@ -70,6 +70,26 @@ export const authApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  sendOtp: (phone: string) =>
+    request<{
+      phone: string;
+      expiresInSeconds: number;
+      demoOtp: string;
+      message: string;
+    }>('/auth/otp/send', {
+      method: 'POST',
+      body: JSON.stringify({ phone }),
+    }),
+  verifyOtp: (payload: { phone: string; otp: string; name?: string }) =>
+    request<AuthResponse>('/auth/otp/verify', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  googleSignIn: (payload: { email: string; name: string }) =>
+    request<AuthResponse>('/auth/google', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 };
 
 export interface EventSearchParams {

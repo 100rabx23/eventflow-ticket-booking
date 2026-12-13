@@ -20,6 +20,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   await prisma.booking.deleteMany();
   await prisma.event.deleteMany();
+  await prisma.otpVerification.deleteMany();
   await prisma.user.deleteMany();
 });
 
