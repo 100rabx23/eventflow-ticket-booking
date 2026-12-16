@@ -11,6 +11,8 @@ import { securityHeaders } from './middleware/security';
 
 export const app = express();
 
+
+//6
 const allowedOrigins = env.CORS_ORIGIN.split(',')
   .map((o) => o.trim())
   .filter(Boolean);
